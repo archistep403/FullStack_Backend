@@ -1,0 +1,29 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: storego
+      MYSQL_USER: storego
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: [CMD-SHELL, 'mysqladmin ping -h localhost --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  backend:
+    build: .
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/storego?connectionTimeZone=UTC
+      DB_USER: storego
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET}
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      mysql:
+        condition: service_healthy
+volumes:
+  mysql_data:
